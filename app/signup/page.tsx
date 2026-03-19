@@ -8,8 +8,9 @@ import { useStore } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ParticleField } from "@/components/particles"
-import { Zap, Mail, Lock, User, ArrowRight, CheckCircle } from "lucide-react"
+import { Zap, Mail, Lock, User, ArrowRight, CheckCircle, Globe } from "lucide-react"
 import Link from "next/link"
 
 export default function SignupPage() {
@@ -17,6 +18,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [fullName, setFullName] = useState("")
+  const [currency, setCurrency] = useState("INR")
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -41,7 +43,7 @@ export default function SignupPage() {
     }
 
     try {
-      const result = await signup(email, password, fullName)
+      const result = await signup(email, password, fullName, currency)
       if (!result.success) {
         throw new Error(result.error)
       }
@@ -184,6 +186,25 @@ export default function SignupPage() {
                   className="pl-10 bg-muted/50 border-border/50 focus:border-secondary"
                   required
                 />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="currency" className="text-sm text-muted-foreground">
+                Preferred Currency
+              </Label>
+              <div className="relative">
+                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger id="currency" className="w-full bg-muted/50 border-border/50 focus:border-secondary pl-10">
+                    <SelectValue placeholder="Select Currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="INR">₹ INR (Indian Rupee)</SelectItem>
+                    <SelectItem value="USD">$ USD (US Dollar)</SelectItem>
+                    <SelectItem value="EUR">€ EUR (Euro)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

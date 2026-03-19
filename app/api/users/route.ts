@@ -1,24 +1,38 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { isAdmin } from "@/lib/admin"
+import { apiErrorResponse } from "@/lib/api-error"
 
-// GET all users
+const DEFAULT_PAGE = 1
+const DEFAULT_LIMIT = 20
+
+// GET all users (with pagination)
 export async function GET(request: NextRequest) {
   try {
-    const users = await prisma.users.findMany({
-      select: {
-        UserID: true,
-        UserName: true,
-        EmailAddress: true,
-        MobileNo: true,
-        ProfileImage: true,
-        Created: true,
-        Modified: true,
-      },
-      orderBy: {
-        Created: "desc",
-      },
-    })
+    const searchParams = request.nextUrl.searchParams
+    const page = Math.max(1, parseInt(searchParams.get("page") || String(DEFAULT_PAGE), 10))
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || String(DEFAULT_LIMIT), 10)))
+
+    const [users, total] = await Promise.all([
+      prisma.users.findMany({
+        select: {
+          UserID: true,
+          UserName: true,
+          EmailAddress: true,
+          MobileNo: true,
+          ProfileImage: true,
+          Role: true,
+          Created: true,
+          Modified: true,
+        },
+        orderBy: { Created: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.users.count(),
+    ])
+
+    const totalPages = Math.ceil(total / limit)
 
     // Transform to match frontend expectations
     const transformedUsers = users.map((user) => ({
@@ -30,16 +44,19 @@ export async function GET(request: NextRequest) {
       created_at: user.Created.toISOString(),
       updated_at: user.Modified.toISOString(),
       // Determine admin status based on email or UserID
-      role: isAdmin(user.EmailAddress, user.UserID) ? ("admin" as const) : ("user" as const),
+      role: isAdmin(user.Role ?? null, user.EmailAddress, user.UserID) ? ("admin" as const) : ("user" as const),
     }))
 
-    return NextResponse.json({ users: transformedUsers }, { status: 200 })
+    return NextResponse.json(
+      {
+        users: transformedUsers,
+        pagination: { page, limit, total, totalPages },
+      },
+      { status: 200 }
+    )
   } catch (error) {
     console.error("Error fetching users:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch users" },
-      { status: 500 }
-    )
+    return apiErrorResponse(error, "Failed to fetch users")
   }
 }
 
@@ -76,6 +93,7 @@ export async function POST(request: NextRequest) {
         EmailAddress: email,
         Password: password || "defaultPassword123", // In production, hash this
         MobileNo: mobile_no || "",
+        Role: "user",
         Created: new Date(),
         Modified: new Date(),
       },
@@ -85,6 +103,7 @@ export async function POST(request: NextRequest) {
         EmailAddress: true,
         MobileNo: true,
         ProfileImage: true,
+        Role: true,
         Created: true,
         Modified: true,
       },
@@ -99,16 +118,13 @@ export async function POST(request: NextRequest) {
       profile_image: newUser.ProfileImage,
       created_at: newUser.Created.toISOString(),
       updated_at: newUser.Modified.toISOString(),
-      role: isAdmin(newUser.EmailAddress, newUser.UserID) ? ("admin" as const) : ("user" as const),
+      role: isAdmin(newUser.Role ?? null, newUser.EmailAddress, newUser.UserID) ? ("admin" as const) : ("user" as const),
     }
 
     return NextResponse.json({ user: transformedUser }, { status: 201 })
   } catch (error) {
     console.error("Error creating user:", error)
-    return NextResponse.json(
-      { error: "Failed to create user" },
-      { status: 500 }
-    )
+    return apiErrorResponse(error, "Failed to create user")
   }
 }
 
@@ -174,6 +190,7 @@ export async function PUT(request: NextRequest) {
         EmailAddress: true,
         MobileNo: true,
         ProfileImage: true,
+        Role: true,
         Created: true,
         Modified: true,
       },
@@ -188,16 +205,13 @@ export async function PUT(request: NextRequest) {
       profile_image: updatedUser.ProfileImage,
       created_at: updatedUser.Created.toISOString(),
       updated_at: updatedUser.Modified.toISOString(),
-      role: isAdmin(updatedUser.EmailAddress, updatedUser.UserID) ? ("admin" as const) : ("user" as const),
+      role: isAdmin(updatedUser.Role ?? null, updatedUser.EmailAddress, updatedUser.UserID) ? ("admin" as const) : ("user" as const),
     }
 
     return NextResponse.json({ user: transformedUser }, { status: 200 })
   } catch (error) {
     console.error("Error updating user:", error)
-    return NextResponse.json(
-      { error: "Failed to update user" },
-      { status: 500 }
-    )
+    return apiErrorResponse(error, "Failed to update user")
   }
 }
 
@@ -245,9 +259,6 @@ export async function DELETE(request: NextRequest) {
     )
   } catch (error) {
     console.error("Error deleting user:", error)
-    return NextResponse.json(
-      { error: "Failed to delete user" },
-      { status: 500 }
-    )
+    return apiErrorResponse(error, "Failed to delete user")
   }
 }

@@ -9,6 +9,7 @@ export interface User {
   email: string
   full_name: string
   role: "admin" | "user"
+  currency: string
 }
 
 export interface Category {
@@ -56,186 +57,7 @@ export interface Income {
   description: string | null
 }
 
-// Test users
-const TEST_USERS: User[] = [
-  { id: "1", email: "admin@example.com", full_name: "Admin User", role: "admin" },
-  { id: "2", email: "user@example.com", full_name: "Regular User", role: "user" },
-]
-
-// Initial mock data
-const INITIAL_CATEGORIES: Category[] = [
-  {
-    category_id: "1",
-    category_name: "Food & Dining",
-    logo_path: null,
-    sequence: 1,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "1-1", sub_category_name: "Groceries", sequence: 1 },
-      { sub_category_id: "1-2", sub_category_name: "Restaurants", sequence: 2 },
-      { sub_category_id: "1-3", sub_category_name: "Coffee Shops", sequence: 3 },
-    ],
-  },
-  {
-    category_id: "2",
-    category_name: "Transportation",
-    logo_path: null,
-    sequence: 2,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "2-1", sub_category_name: "Gas", sequence: 1 },
-      { sub_category_id: "2-2", sub_category_name: "Public Transit", sequence: 2 },
-      { sub_category_id: "2-3", sub_category_name: "Ride Share", sequence: 3 },
-    ],
-  },
-  {
-    category_id: "3",
-    category_name: "Shopping",
-    logo_path: null,
-    sequence: 3,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "3-1", sub_category_name: "Clothing", sequence: 1 },
-      { sub_category_id: "3-2", sub_category_name: "Electronics", sequence: 2 },
-    ],
-  },
-  {
-    category_id: "4",
-    category_name: "Entertainment",
-    logo_path: null,
-    sequence: 4,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "4-1", sub_category_name: "Movies", sequence: 1 },
-      { sub_category_id: "4-2", sub_category_name: "Games", sequence: 2 },
-      { sub_category_id: "4-3", sub_category_name: "Streaming", sequence: 3 },
-    ],
-  },
-  {
-    category_id: "5",
-    category_name: "Bills & Utilities",
-    logo_path: null,
-    sequence: 5,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "5-1", sub_category_name: "Electricity", sequence: 1 },
-      { sub_category_id: "5-2", sub_category_name: "Internet", sequence: 2 },
-      { sub_category_id: "5-3", sub_category_name: "Phone", sequence: 3 },
-    ],
-  },
-  {
-    category_id: "6",
-    category_name: "Healthcare",
-    logo_path: null,
-    sequence: 6,
-    is_active: true,
-    sub_categories: [
-      { sub_category_id: "6-1", sub_category_name: "Doctor", sequence: 1 },
-      { sub_category_id: "6-2", sub_category_name: "Pharmacy", sequence: 2 },
-    ],
-  },
-]
-
-const INITIAL_PROJECTS: Project[] = [
-  {
-    project_id: "1",
-    project_name: "Home Renovation",
-    project_description: "Kitchen and bathroom upgrades",
-    project_start_date: "2025-01-01",
-    project_end_date: "2025-06-30",
-    budget: 15000,
-    is_active: true,
-  },
-  {
-    project_id: "2",
-    project_name: "Vacation Fund",
-    project_description: "Summer trip to Europe",
-    project_start_date: "2025-01-01",
-    project_end_date: "2025-08-01",
-    budget: 5000,
-    is_active: true,
-  },
-  {
-    project_id: "3",
-    project_name: "Emergency Fund",
-    project_description: "Building 6-month emergency savings",
-    project_start_date: "2025-01-01",
-    project_end_date: null,
-    budget: 20000,
-    is_active: true,
-  },
-]
-
-const INITIAL_EXPENSES: Expense[] = [
-  {
-    expense_id: "1",
-    amount: 125.5,
-    expense_date: "2025-01-14",
-    description: "Weekly groceries",
-    attachment_path: null,
-    category_id: "1",
-    project_id: null,
-    categories: { category_name: "Food & Dining" },
-    sub_categories: { sub_category_name: "Groceries" },
-    projects: null,
-  },
-  {
-    expense_id: "2",
-    amount: 45.0,
-    expense_date: "2025-01-13",
-    description: "Gas fill-up",
-    attachment_path: null,
-    category_id: "2",
-    project_id: null,
-    categories: { category_name: "Transportation" },
-    sub_categories: { sub_category_name: "Gas" },
-    projects: null,
-  },
-  {
-    expense_id: "3",
-    amount: 89.99,
-    expense_date: "2025-01-12",
-    description: "Netflix + Spotify subscriptions",
-    attachment_path: null,
-    category_id: "4",
-    project_id: null,
-    categories: { category_name: "Entertainment" },
-    sub_categories: { sub_category_name: "Streaming" },
-    projects: null,
-  },
-  {
-    expense_id: "4",
-    amount: 2500.0,
-    expense_date: "2025-01-10",
-    description: "Kitchen countertops",
-    attachment_path: null,
-    category_id: "3",
-    project_id: "1",
-    categories: { category_name: "Shopping" },
-    sub_categories: null,
-    projects: { project_name: "Home Renovation" },
-  },
-  {
-    expense_id: "5",
-    amount: 150.0,
-    expense_date: "2025-01-08",
-    description: "Electric bill",
-    attachment_path: null,
-    category_id: "5",
-    project_id: null,
-    categories: { category_name: "Bills & Utilities" },
-    sub_categories: { sub_category_name: "Electricity" },
-    projects: null,
-  },
-]
-
-const INITIAL_INCOMES: Income[] = [
-  { income_id: "1", amount: 5500, income_date: "2025-01-01", description: "Monthly Salary" },
-  { income_id: "2", amount: 500, income_date: "2025-01-05", description: "Freelance project" },
-  { income_id: "3", amount: 5500, income_date: "2024-12-01", description: "Monthly Salary" },
-  { income_id: "4", amount: 5500, income_date: "2024-11-01", description: "Monthly Salary" },
-  { income_id: "5", amount: 800, income_date: "2024-11-15", description: "Bonus" },
-]
+// Removed mock initial data to ensure real data is fetched from Prisma.
 
 // Context
 interface StoreContextType {
@@ -243,7 +65,7 @@ interface StoreContextType {
   user: User | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
-  signup: (email: string, password: string, fullName: string) => Promise<{ success: boolean; error?: string }>
+  signup: (email: string, password: string, fullName: string, currency: string) => Promise<{ success: boolean; error?: string }>
   logout: () => void
 
   // Data
@@ -253,22 +75,121 @@ interface StoreContextType {
   incomes: Income[]
 
   // Actions
-  addExpense: (expense: Omit<Expense, "expense_id">) => void
-  deleteExpense: (id: string) => void
-  addProject: (project: Omit<Project, "project_id">) => void
-  addCategory: (name: string) => void
-  addIncome: (income: Omit<Income, "income_id">) => void
+  addExpense: (expense: Omit<Expense, "expense_id">) => Promise<void>
+  deleteExpense: (id: string) => Promise<void>
+  addProject: (project: Omit<Project, "project_id">) => Promise<void>
+  addCategory: (name: string) => Promise<void>
+  addIncome: (income: Omit<Income, "income_id">) => Promise<void>
+  refreshProjects: () => Promise<void>
+  refreshCategories: () => Promise<void>
+  refreshExpenses: () => Promise<void>
+  refreshIncomes: () => Promise<void>
 }
 
 const StoreContext = createContext<StoreContextType | null>(null)
 
+function getHeaders(userId: string) {
+  return { "Content-Type": "application/json", "x-user-id": userId }
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES)
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS)
-  const [expenses, setExpenses] = useState<Expense[]>(INITIAL_EXPENSES)
-  const [incomes, setIncomes] = useState<Income[]>(INITIAL_INCOMES)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
+  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [incomes, setIncomes] = useState<Income[]>([])
+
+  const fetchProjects = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/projects?user_id=${userId}&limit=100`)
+      if (res.ok) {
+        const data = await res.json()
+        setProjects(
+          (data.projects || []).map((p: Record<string, unknown>) => ({
+            project_id: String(p.project_id),
+            project_name: String(p.project_name),
+            project_description: (p.project_description as string) || null,
+            project_start_date: (p.project_start_date as string) || new Date().toISOString().split("T")[0],
+            project_end_date: (p.project_end_date as string) || null,
+            budget: Number(p.budget) || 0,
+            is_active: p.is_active !== false,
+          }))
+        )
+      }
+    } catch {
+      setProjects([])
+    }
+  }, [])
+
+  const fetchCategories = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/categories?user_id=${userId}&limit=100`)
+      if (res.ok) {
+        const data = await res.json()
+        setCategories(
+          (data.categories || []).map((c: Record<string, unknown>) => ({
+            category_id: String(c.category_id),
+            category_name: String(c.category_name),
+            logo_path: (c.logo_path as string) || null,
+            sequence: Number(c.sequence) || 0,
+            is_active: c.is_active !== false,
+            sub_categories: ((c.sub_categories as Array<Record<string, unknown>>) || []).map((s) => ({
+              sub_category_id: String(s.sub_category_id),
+              sub_category_name: String(s.sub_category_name),
+              sequence: Number(s.sequence) || 0,
+            })),
+          }))
+        )
+      }
+    } catch {
+      setCategories([])
+    }
+  }, [])
+
+  const fetchExpenses = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/expenses?user_id=${userId}&limit=100`)
+      if (res.ok) {
+        const data = await res.json()
+        setExpenses(
+          (data.expenses || []).map((e: Record<string, unknown>) => ({
+            expense_id: String(e.expense_id),
+            amount: Number(e.amount),
+            expense_date: String(e.expense_date),
+            description: (e.description as string) || null,
+            attachment_path: (e.attachment_path as string) || null,
+            category_id: e.category_id ? String(e.category_id) : null,
+            project_id: e.project_id ? String(e.project_id) : null,
+            categories: (e.categories as { category_name: string }) || null,
+            sub_categories: (e.sub_categories as { sub_category_name: string }) || null,
+            projects: (e.projects as { project_name: string }) || null,
+          }))
+        )
+      }
+    } catch {
+      setExpenses([])
+    }
+  }, [])
+
+  const fetchIncomes = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/incomes?user_id=${userId}&limit=100`)
+      if (res.ok) {
+        const data = await res.json()
+        setIncomes(
+          (data.incomes || []).map((i: Record<string, unknown>) => ({
+            income_id: String(i.income_id),
+            amount: Number(i.amount),
+            income_date: String(i.income_date),
+            description: (i.description as string) || null,
+          }))
+        )
+      }
+    } catch {
+      setIncomes([])
+    }
+  }, [])
 
   // Check for existing session on mount
   useEffect(() => {
@@ -279,62 +200,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(false)
   }, [])
 
+  // Fetch data when user logs in
+  useEffect(() => {
+    if (!user?.id) {
+      setProjects([])
+      setCategories([])
+      setExpenses([])
+      setIncomes([])
+      return
+    }
+    void fetchProjects(user.id)
+    void fetchCategories(user.id)
+    void fetchExpenses(user.id)
+    void fetchIncomes(user.id)
+  }, [user?.id, fetchProjects, fetchCategories, fetchExpenses, fetchIncomes])
+
   const login = useCallback(async (email: string, password: string) => {
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    // Check test users (password is Test@1234 for both)
-    const foundUser = TEST_USERS.find((u) => u.email === email)
-    if (foundUser && password === "Test@1234") {
-      setUser(foundUser)
-      localStorage.setItem("expensex_user", JSON.stringify(foundUser))
-      return { success: true }
-    }
-
-    // Check localStorage for registered users
-    const registeredUsers = JSON.parse(localStorage.getItem("expensex_registered_users") || "[]")
-    const registeredUser = registeredUsers.find(
-      (u: { email: string; password: string }) => u.email === email && u.password === password,
-    )
-    if (registeredUser) {
-      const userObj: User = {
-        id: registeredUser.id,
-        email: registeredUser.email,
-        full_name: registeredUser.full_name,
-        role: "user",
+    // Try API login first (validates against users table, returns real UserID)
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const userObj: User = {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: data.user.full_name,
+          role: data.user.role ?? "user",
+          currency: data.user.currency ?? "INR",
+        }
+        setUser(userObj)
+        localStorage.setItem("expensex_user", JSON.stringify(userObj))
+        return { success: true }
       }
-      setUser(userObj)
-      localStorage.setItem("expensex_user", JSON.stringify(userObj))
-      return { success: true }
+      return { success: false, error: "Invalid email or password" }
+    } catch {
+      return { success: false, error: "Authentication service error. Ensure the database is connected." }
     }
-
-    return { success: false, error: "Invalid email or password" }
   }, [])
 
-  const signup = useCallback(async (email: string, password: string, fullName: string) => {
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    // Check if email already exists
-    if (TEST_USERS.some((u) => u.email === email)) {
-      return { success: false, error: "Email already registered" }
+  const signup = useCallback(async (email: string, password: string, fullName: string, currency: string) => {
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, full_name: fullName, currency }),
+      })
+      if (res.ok) {
+        return { success: true }
+      }
+      const data = await res.json()
+      return { success: false, error: data.error || "Failed to create account" }
+    } catch {
+      return { success: false, error: "Authentication service error." }
     }
-
-    const registeredUsers = JSON.parse(localStorage.getItem("expensex_registered_users") || "[]")
-    if (registeredUsers.some((u: { email: string }) => u.email === email)) {
-      return { success: false, error: "Email already registered" }
-    }
-
-    // Register new user
-    const newUser = {
-      id: Date.now().toString(),
-      email,
-      password,
-      full_name: fullName,
-    }
-    registeredUsers.push(newUser)
-    localStorage.setItem("expensex_registered_users", JSON.stringify(registeredUsers))
-
-    return { success: true }
   }, [])
 
   const logout = useCallback(() => {
@@ -342,48 +264,124 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem("expensex_user")
   }, [])
 
-  const addExpense = useCallback((expense: Omit<Expense, "expense_id">) => {
-    const newExpense: Expense = {
-      ...expense,
-      expense_id: Date.now().toString(),
-    }
-    setExpenses((prev) => [newExpense, ...prev])
-  }, [])
+  const refreshProjects = useCallback(async () => {
+    if (user?.id) await fetchProjects(user.id)
+  }, [user?.id, fetchProjects])
 
-  const deleteExpense = useCallback((id: string) => {
-    setExpenses((prev) => prev.filter((e) => e.expense_id !== id))
-  }, [])
+  const refreshCategories = useCallback(async () => {
+    if (user?.id) await fetchCategories(user.id)
+  }, [user?.id, fetchCategories])
 
-  const addProject = useCallback((project: Omit<Project, "project_id">) => {
-    const newProject: Project = {
-      ...project,
-      project_id: Date.now().toString(),
-    }
-    setProjects((prev) => [newProject, ...prev])
-  }, [])
+  const refreshExpenses = useCallback(async () => {
+    if (user?.id) await fetchExpenses(user.id)
+  }, [user?.id, fetchExpenses])
 
-  const addCategory = useCallback(
-    (name: string) => {
-      const newCategory: Category = {
-        category_id: Date.now().toString(),
-        category_name: name,
-        logo_path: null,
-        sequence: categories.length + 1,
-        is_active: true,
-        sub_categories: [],
+  const refreshIncomes = useCallback(async () => {
+    if (user?.id) await fetchIncomes(user.id)
+  }, [user?.id, fetchIncomes])
+
+  const addExpense = useCallback(
+    async (expense: Omit<Expense, "expense_id">) => {
+      if (!user?.id) {
+        const newExpense: Expense = { ...expense, expense_id: Date.now().toString() }
+        setExpenses((prev) => [newExpense, ...prev])
+        return
       }
-      setCategories((prev) => [...prev, newCategory])
+      const res = await fetch("/api/expenses", {
+        method: "POST",
+        headers: getHeaders(user.id),
+        body: JSON.stringify({
+          ...expense,
+          user_id: parseInt(user.id, 10),
+          category_id: expense.category_id || null,
+          project_id: expense.project_id || null,
+        }),
+      })
+      if (!res.ok) throw new Error("Failed to create expense")
+      await fetchExpenses(user.id)
     },
-    [categories.length],
+    [user?.id, fetchExpenses]
   )
 
-  const addIncome = useCallback((income: Omit<Income, "income_id">) => {
-    const newIncome: Income = {
-      ...income,
-      income_id: Date.now().toString(),
-    }
-    setIncomes((prev) => [newIncome, ...prev])
-  }, [])
+  const deleteExpense = useCallback(
+    async (id: string) => {
+      if (!user?.id) {
+        setExpenses((prev) => prev.filter((e) => e.expense_id !== id))
+        return
+      }
+      const res = await fetch(`/api/expenses/${id}`, { method: "DELETE" })
+      if (!res.ok) throw new Error("Failed to delete expense")
+      await fetchExpenses(user.id)
+    },
+    [user?.id, fetchExpenses]
+  )
+
+  const addProject = useCallback(
+    async (project: Omit<Project, "project_id">) => {
+      if (!user?.id) {
+        const newProject: Project = { ...project, project_id: Date.now().toString() }
+        setProjects((prev) => [newProject, ...prev])
+        return
+      }
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: getHeaders(user.id),
+        body: JSON.stringify({
+          ...project,
+          user_id: parseInt(user.id, 10),
+        }),
+      })
+      if (!res.ok) throw new Error("Failed to create project")
+      await fetchProjects(user.id)
+    },
+    [user?.id, fetchProjects]
+  )
+
+  const addCategory = useCallback(
+    async (name: string) => {
+      if (!user?.id) {
+        const newCategory: Category = {
+          category_id: Date.now().toString(),
+          category_name: name,
+          logo_path: null,
+          sequence: categories.length + 1,
+          is_active: true,
+          sub_categories: [],
+        }
+        setCategories((prev) => [...prev, newCategory])
+        return
+      }
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: getHeaders(user.id),
+        body: JSON.stringify({ category_name: name, user_id: parseInt(user.id, 10) }),
+      })
+      if (!res.ok) throw new Error("Failed to create category")
+      await fetchCategories(user.id)
+    },
+    [user?.id, categories.length, fetchCategories]
+  )
+
+  const addIncome = useCallback(
+    async (income: Omit<Income, "income_id">) => {
+      if (!user?.id) {
+        const newIncome: Income = { ...income, income_id: Date.now().toString() }
+        setIncomes((prev) => [newIncome, ...prev])
+        return
+      }
+      const res = await fetch("/api/incomes", {
+        method: "POST",
+        headers: getHeaders(user.id),
+        body: JSON.stringify({
+          ...income,
+          user_id: parseInt(user.id, 10),
+        }),
+      })
+      if (!res.ok) throw new Error("Failed to create income")
+      await fetchIncomes(user.id)
+    },
+    [user?.id, fetchIncomes]
+  )
 
   return (
     <StoreContext.Provider
@@ -402,6 +400,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         addProject,
         addCategory,
         addIncome,
+        refreshProjects,
+        refreshCategories,
+        refreshExpenses,
+        refreshIncomes,
       }}
     >
       {children}

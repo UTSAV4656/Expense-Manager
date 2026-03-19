@@ -13,9 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Plus, Filter, Download, Search, Calendar, Trash2, Edit, Upload, FileUp } from "lucide-react"
 import { useStore } from "@/lib/store"
-import type { Expense, Category, Project } from "@/lib/store"
+import { formatCurrency } from "@/lib/utils"
+import type { Expense, Category, Project, User } from "@/lib/store"
 
 interface ExpensesContentProps {
+  user: User
   expenses: Expense[]
   categories: Pick<Category, "category_id" | "category_name">[]
   projects: Pick<Project, "project_id" | "project_name">[]
@@ -35,7 +37,7 @@ const rowVariants = {
   exit: { opacity: 0, x: 20, transition: { duration: 0.2 } },
 }
 
-export function ExpensesContent({ expenses, categories, projects }: ExpensesContentProps) {
+export function ExpensesContent({ user, expenses, categories, projects }: ExpensesContentProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState<string>("all")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -65,7 +67,7 @@ export function ExpensesContent({ expenses, categories, projects }: ExpensesCont
       const category = categories.find((c) => c.category_id === selectedCategory)
       const project = projects.find((p) => p.project_id === selectedProject)
 
-      addExpense({
+      await addExpense({
         amount: Number.parseFloat(amount),
         expense_date: date,
         description: description || null,
@@ -89,8 +91,39 @@ export function ExpensesContent({ expenses, categories, projects }: ExpensesCont
     }
   }
 
-  const handleDelete = (expenseId: string) => {
-    deleteExpense(expenseId)
+  const handleDelete = async (expenseId: string) => {
+    try {
+      await deleteExpense(expenseId)
+    } catch (error) {
+      console.error("Error deleting expense:", error)
+    }
+  }
+
+  const handleExportData = () => {
+    if (filteredExpenses.length === 0) return
+
+    const headers = ["Date", "Description", "Category", "Project", "Amount"]
+    const csvContent = [
+      headers.join(","),
+      ...filteredExpenses.map((expense) => {
+        const date = new Date(expense.expense_date).toLocaleDateString()
+        const desc = `"${expense.description?.replace(/"/g, '""') || "-"}"`
+        const category = `"${expense.categories?.category_name || "Uncategorized"}"`
+        const project = `"${expense.projects?.project_name || "-"}"`
+        const amount = expense.amount.toString()
+        return [date, desc, category, project, amount].join(",")
+      }),
+    ].join("\n")
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(blob)
+    link.setAttribute("href", url)
+    link.setAttribute("download", `expenses_export_${new Date().toISOString().split("T")[0]}.csv`)
+    link.style.visibility = "hidden"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   return (
@@ -141,9 +174,9 @@ export function ExpensesContent({ expenses, categories, projects }: ExpensesCont
 
           <div className="flex items-center gap-3">
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50">
+              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50" onClick={handleExportData}>
                 <Download className="w-4 h-4 mr-2" />
-                Export
+                Export CSV
               </Button>
             </motion.div>
 
@@ -310,7 +343,7 @@ export function ExpensesContent({ expenses, categories, projects }: ExpensesCont
                     </TableCell>
                     <TableCell className="text-muted-foreground">{expense.projects?.project_name || "-"}</TableCell>
                     <TableCell className="text-right font-mono font-bold text-[oklch(0.70_0.25_320)]">
-                      ${Number(expense.amount).toLocaleString()}
+                      {formatCurrency(Number(expense.amount), user.currency)}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

@@ -23,8 +23,11 @@ import {
   Radar,
 } from "recharts"
 import { FileSpreadsheet, FileText, TrendingUp, TrendingDown, Calendar, Zap } from "lucide-react"
+import { formatCurrency } from "@/lib/utils"
+import type { User } from "@/lib/store"
 
 interface AnalyticsContentProps {
+  user: User
   expenses: Array<{
     amount: number
     expense_date: string
@@ -36,29 +39,7 @@ interface AnalyticsContentProps {
   }>
 }
 
-const monthlyComparison = [
-  { month: "Jan", thisYear: 4200, lastYear: 3800 },
-  { month: "Feb", thisYear: 3800, lastYear: 4100 },
-  { month: "Mar", thisYear: 5100, lastYear: 4500 },
-  { month: "Apr", thisYear: 4600, lastYear: 4200 },
-  { month: "May", thisYear: 3900, lastYear: 4800 },
-  { month: "Jun", thisYear: 4400, lastYear: 4100 },
-  { month: "Jul", thisYear: 5200, lastYear: 4900 },
-  { month: "Aug", thisYear: 4800, lastYear: 5200 },
-  { month: "Sep", thisYear: 4100, lastYear: 4600 },
-  { month: "Oct", thisYear: 4700, lastYear: 4300 },
-  { month: "Nov", thisYear: 5500, lastYear: 5100 },
-  { month: "Dec", thisYear: 6200, lastYear: 5800 },
-]
-
-const categoryBreakdown = [
-  { category: "Food", amount: 2500, fullMark: 5000 },
-  { category: "Transport", amount: 1200, fullMark: 5000 },
-  { category: "Shopping", amount: 1800, fullMark: 5000 },
-  { category: "Bills", amount: 3200, fullMark: 5000 },
-  { category: "Health", amount: 800, fullMark: 5000 },
-  { category: "Entertainment", amount: 600, fullMark: 5000 },
-]
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -78,11 +59,100 @@ const itemVariants = {
   },
 }
 
-export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
+export function AnalyticsContent({ user, expenses, incomes }: AnalyticsContentProps) {
   const [timeRange, setTimeRange] = useState<"month" | "year">("month")
 
   const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount), 0)
   const totalIncome = incomes.reduce((sum, i) => sum + Number(i.amount), 0)
+
+  const now = new Date()
+  const currentYear = now.getFullYear()
+
+  const monthlyBuckets = MONTH_LABELS.map((label, idx) => ({
+    month: label,
+    index: idx,
+    income: 0,
+    expenses: 0,
+  }))
+
+  const isInRange = (d: Date) => {
+    if (timeRange === "year") return d.getFullYear() === currentYear
+    const start = new Date(currentYear, now.getMonth() - 5, 1)
+    return d >= start && d <= now
+  }
+
+  incomes.forEach((i) => {
+    const d = new Date(i.income_date)
+    if (!isNaN(d.getTime()) && isInRange(d)) {
+      const m = d.getMonth()
+      monthlyBuckets[m].income += Number(i.amount)
+    }
+  })
+
+  expenses.forEach((e) => {
+    const d = new Date(e.expense_date)
+    if (!isNaN(d.getTime()) && isInRange(d)) {
+      const m = d.getMonth()
+      monthlyBuckets[m].expenses += Number(e.amount)
+    }
+  })
+
+  const monthlySeries = monthlyBuckets.filter((b) =>
+    timeRange === "year" ? b.income || b.expenses : b.index >= now.getMonth() - 5 && b.index <= now.getMonth(),
+  )
+
+  const categoryMap = new Map<string, number>()
+  expenses.forEach((e) => {
+    const name = e.categories?.category_name || "Uncategorized"
+    categoryMap.set(name, (categoryMap.get(name) ?? 0) + Number(e.amount))
+  })
+
+  const maxCategory = Array.from(categoryMap.values()).reduce((m, v) => (v > m ? v : m), 0) || 1
+  const categoryBreakdown = Array.from(categoryMap.entries()).map(([category, amount]) => ({
+    category,
+    amount,
+    fullMark: maxCategory,
+  }))
+
+  const downloadCSV = (content: string, filename: string) => {
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" })
+    const link = document.createElement("a")
+    link.href = URL.createObjectURL(blob)
+    link.download = filename
+    link.style.visibility = "hidden"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  const handleExportExpenses = () => {
+    if (expenses.length === 0) return
+    const headers = ["Date", "Category", "Amount"]
+    const csvContent = [
+      headers.join(","),
+      ...expenses.map((e) => {
+        const date = new Date(e.expense_date).toLocaleDateString()
+        const category = `"${e.categories?.category_name || "Uncategorized"}"`
+        const amount = e.amount.toString()
+        return [date, category, amount].join(",")
+      }),
+    ].join("\n")
+    downloadCSV(csvContent, `expenses_analytics_${new Date().toISOString().split("T")[0]}.csv`)
+  }
+
+  const handleExportIncomes = () => {
+    if (incomes.length === 0) return
+    const headers = ["Date", "Amount"]
+    const csvContent = [
+      headers.join(","),
+      ...incomes.map((i) => {
+        const date = new Date(i.income_date).toLocaleDateString()
+        const amount = i.amount.toString()
+        return [date, amount].join(",")
+      }),
+    ].join("\n")
+    downloadCSV(csvContent, `incomes_analytics_${new Date().toISOString().split("T")[0]}.csv`)
+  }
 
   return (
     <>
@@ -106,15 +176,15 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
 
           <div className="flex items-center gap-3">
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50">
+              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50" onClick={handleExportExpenses}>
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
-                Export Excel
+                Export Expenses CSV
               </Button>
             </motion.div>
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50">
+              <Button variant="outline" className="border-border/50 bg-transparent hover:bg-muted/50" onClick={handleExportIncomes}>
                 <FileText className="w-4 h-4 mr-2" />
-                Export PDF
+                Export Incomes CSV
               </Button>
             </motion.div>
           </div>
@@ -133,7 +203,7 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.3 }}
                   >
-                    ${totalExpenses.toLocaleString()}
+                    {formatCurrency(totalExpenses, user.currency)}
                   </motion.p>
                 </div>
                 <motion.div
@@ -162,7 +232,7 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.4 }}
                   >
-                    ${totalIncome.toLocaleString()}
+                    {formatCurrency(totalIncome, user.currency)}
                   </motion.p>
                 </div>
                 <motion.div
@@ -191,7 +261,7 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.5 }}
                   >
-                    ${(totalIncome - totalExpenses).toLocaleString()}
+                    {formatCurrency(totalIncome - totalExpenses, user.currency)}
                   </motion.p>
                 </div>
                 <motion.div
@@ -215,10 +285,10 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
           {/* Bar Chart */}
           <motion.div variants={itemVariants}>
             <CyberCard hover={false} delay={3}>
-              <h3 className="text-lg font-bold mb-6">Year-over-Year Comparison</h3>
+              <h3 className="text-lg font-bold mb-6">Income vs Expenses by Month</h3>
               <div className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlyComparison}>
+                  <BarChart data={monthlySeries}>
                     <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.25 0.04 260)" />
                     <XAxis dataKey="month" stroke="oklch(0.60 0.02 260)" fontSize={12} />
                     <YAxis stroke="oklch(0.60 0.02 260)" fontSize={12} />
@@ -230,8 +300,8 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
                         boxShadow: "0 8px 32px oklch(0 0 0 / 0.3)",
                       }}
                     />
-                    <Bar dataKey="lastYear" fill="oklch(0.70 0.25 290 / 0.5)" name="Last Year" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="thisYear" fill="oklch(0.80 0.20 190)" name="This Year" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="expenses" fill="oklch(0.70 0.25 290 / 0.7)" name="Expenses" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="income" fill="oklch(0.80 0.20 190)" name="Income" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -241,7 +311,7 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
           {/* Radar Chart */}
           <motion.div variants={itemVariants}>
             <CyberCard glowColor="violet" hover={false} delay={4}>
-              <h3 className="text-lg font-bold mb-6">Category Distribution</h3>
+              <h3 className="text-lg font-bold mb-6">Expense Category Distribution</h3>
               <div className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart data={categoryBreakdown}>
@@ -265,11 +335,11 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
 
         {/* Trend Line */}
         <motion.div variants={itemVariants}>
-          <CyberCard hover={false} glowColor="orange" delay={5}>
+            <CyberCard hover={false} glowColor="orange" delay={5}>
             <h3 className="text-lg font-bold mb-6">Expense Trend Analysis</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={monthlyComparison}>
+                <LineChart data={monthlySeries}>
                   <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.25 0.04 260)" />
                   <XAxis dataKey="month" stroke="oklch(0.60 0.02 260)" fontSize={12} />
                   <YAxis stroke="oklch(0.60 0.02 260)" fontSize={12} />
@@ -288,14 +358,6 @@ export function AnalyticsContent({ expenses, incomes }: AnalyticsContentProps) {
                     strokeWidth={3}
                     dot={{ fill: "oklch(0.80 0.20 190)", strokeWidth: 2, r: 4 }}
                     activeDot={{ r: 8, fill: "oklch(0.80 0.20 190)" }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="lastYear"
-                    stroke="oklch(0.70 0.25 320)"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
                   />
                 </LineChart>
               </ResponsiveContainer>

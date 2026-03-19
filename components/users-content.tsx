@@ -7,10 +7,10 @@ import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
 import { Plus, Search, Trash2, Edit, Shield, User, Mail, Calendar } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -49,22 +49,27 @@ export function UsersContent({}: UsersContentProps) {
   const [isFetching, setIsFetching] = useState(true)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [total, setTotal] = useState(0)
 
   const [email, setEmail] = useState("")
   const [fullName, setFullName] = useState("")
   const [mobileNo, setMobileNo] = useState("")
   const [password, setPassword] = useState("")
 
-  // Fetch users from API
-  const fetchUsers = async () => {
+  // Fetch users from API (with pagination)
+  const fetchUsers = async (pageNum = page) => {
     try {
       setIsFetching(true)
-      const response = await fetch("/api/users")
+      const response = await fetch(`/api/users?page=${pageNum}&limit=10`)
       if (!response.ok) {
         throw new Error("Failed to fetch users")
       }
       const data = await response.json()
       setUsers(data.users || [])
+      setTotalPages(data.pagination?.totalPages ?? 1)
+      setTotal(data.pagination?.total ?? 0)
     } catch (error) {
       console.error("Error fetching users:", error)
       toast.error("Failed to fetch users")
@@ -74,8 +79,8 @@ export function UsersContent({}: UsersContentProps) {
   }
 
   useEffect(() => {
-    fetchUsers()
-  }, [])
+    fetchUsers(page)
+  }, [page])
 
   const filteredUsers = users.filter((user) => {
     const searchLower = searchTerm.toLowerCase()
@@ -162,7 +167,7 @@ export function UsersContent({}: UsersContentProps) {
       }
 
       handleCloseDialog()
-      fetchUsers()
+      fetchUsers(page)
     } catch (error) {
       console.error("Error saving user:", error)
       toast.error(error instanceof Error ? error.message : "Failed to save user")
@@ -193,7 +198,7 @@ export function UsersContent({}: UsersContentProps) {
       toast.success("User deleted successfully")
       setIsDeleteDialogOpen(false)
       setDeleteUserId(null)
-      fetchUsers()
+      fetchUsers(page)
     } catch (error) {
       console.error("Error deleting user:", error)
       toast.error(error instanceof Error ? error.message : "Failed to delete user")
@@ -422,6 +427,47 @@ export function UsersContent({}: UsersContentProps) {
                 </TableBody>
               </Table>
             </div>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="border-t border-border/50 px-4 py-3 flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Page {page} of {totalPages} ({total} total)
+                </p>
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          if (page > 1) setPage((p) => p - 1)
+                        }}
+                        className={page <= 1 ? "pointer-events-none opacity-50" : ""}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationLink
+                        href="#"
+                        isActive
+                        className="pointer-events-none"
+                      >
+                        {page}
+                      </PaginationLink>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          if (page < totalPages) setPage((p) => p + 1)
+                        }}
+                        className={page >= totalPages ? "pointer-events-none opacity-50" : ""}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </div>
+            )}
           </motion.div>
         )}
 

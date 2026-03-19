@@ -29,6 +29,7 @@ export default function AnalyticsPage() {
 
   return (
     <AnalyticsContent
+      user={user}
       expenses={expenses.map((e) => ({
         amount: e.amount,
         expense_date: e.expense_date,

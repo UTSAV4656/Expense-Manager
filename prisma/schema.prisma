@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../lib/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model categories {
@@ -17,7 +17,7 @@ model categories {
   Description    String?          @db.VarChar(500)
   UserID         Int
   Created        DateTime         @db.DateTime(0)
-  Modified       DateTime         @db.DateTime(0)
+  Modified       DateTime         @updatedAt @db.DateTime(0)
   Sequence       Decimal?         @db.Decimal(10, 2)
   users          users            @relation(fields: [UserID], references: [UserID], onDelete: NoAction, onUpdate: NoAction, map: "categories_ibfk_1")
   expenses       expenses[]
@@ -40,7 +40,7 @@ model expenses {
   Description    String?         @db.VarChar(500)
   UserID         Int
   Created        DateTime        @db.DateTime(0)
-  Modified       DateTime        @db.DateTime(0)
+  Modified       DateTime        @updatedAt @db.DateTime(0)
   categories     categories?     @relation(fields: [CategoryID], references: [CategoryID], onDelete: NoAction, onUpdate: NoAction, map: "expenses_ibfk_1")
   sub_categories sub_categories? @relation(fields: [SubCategoryID], references: [SubCategoryID], onDelete: NoAction, onUpdate: NoAction, map: "expenses_ibfk_2")
   peoples        peoples         @relation(fields: [PeopleID], references: [PeopleID], onDelete: NoAction, onUpdate: NoAction, map: "expenses_ibfk_3")
@@ -67,7 +67,7 @@ model incomes {
   Description    String?         @db.VarChar(500)
   UserID         Int
   Created        DateTime        @db.DateTime(0)
-  Modified       DateTime        @db.DateTime(0)
+  Modified       DateTime        @updatedAt @db.DateTime(0)
   categories     categories?     @relation(fields: [CategoryID], references: [CategoryID], onDelete: NoAction, onUpdate: NoAction, map: "incomes_ibfk_1")
   sub_categories sub_categories? @relation(fields: [SubCategoryID], references: [SubCategoryID], onDelete: NoAction, onUpdate: NoAction, map: "incomes_ibfk_2")
   peoples        peoples         @relation(fields: [PeopleID], references: [PeopleID], onDelete: NoAction, onUpdate: NoAction, map: "incomes_ibfk_3")
@@ -91,7 +91,7 @@ model peoples {
   Description String?    @db.VarChar(500)
   UserID      Int
   Created     DateTime   @db.DateTime(0)
-  Modified    DateTime   @db.DateTime(0)
+  Modified    DateTime   @updatedAt @db.DateTime(0)
   IsActive    Boolean?   @db.Bit(1)
   expenses    expenses[]
   incomes     incomes[]
@@ -110,7 +110,7 @@ model projects {
   Description      String?    @db.VarChar(500)
   UserID           Int
   Created          DateTime   @db.DateTime(0)
-  Modified         DateTime   @db.DateTime(0)
+  Modified         DateTime   @updatedAt @db.DateTime(0)
   IsActive         Boolean?   @db.Bit(1)
   expenses         expenses[]
   incomes          incomes[]
@@ -130,7 +130,7 @@ model sub_categories {
   Description     String?    @db.VarChar(500)
   UserID          Int
   Created         DateTime   @db.DateTime(0)
-  Modified        DateTime   @db.DateTime(0)
+  Modified        DateTime   @updatedAt @db.DateTime(0)
   Sequence        Decimal?   @db.Decimal(10, 2)
   expenses        expenses[]
   incomes         incomes[]
@@ -140,15 +140,18 @@ model sub_categories {
   @@index([CategoryID], map: "CategoryID")
   @@index([UserID], map: "UserID")
 }
+
 model users {
   UserID         Int              @id @default(autoincrement())
   UserName       String           @db.VarChar(250)
   EmailAddress   String           @db.VarChar(500)
-  Password       String           @db.VarChar(50)
+  Password       String           @db.VarChar(255)
   MobileNo       String           @db.VarChar(50)
   ProfileImage   String?          @db.VarChar(500)
+  Role           String?          @default("user") @db.VarChar(50)
   Created        DateTime         @db.DateTime(0)
-  Modified       DateTime         @db.DateTime(0)
+  Modified       DateTime         @updatedAt @db.DateTime(0)
+  Currency       Currency         @default(INR)
   categories     categories[]
   expenses       expenses[]
   incomes        incomes[]
@@ -157,3 +160,8 @@ model users {
   sub_categories sub_categories[]
 }
 
+enum Currency {
+  INR
+  USD
+  EUR
+}

@@ -17,7 +17,7 @@ import {
   Pie,
   Cell,
 } from "recharts"
-import type { User } from "@/lib/store"
+import { formatCurrency } from "@/lib/utils"
 
 interface DashboardContentProps {
   user: User
@@ -91,7 +91,7 @@ export function DashboardContent({ user, profile, expenses, incomes, projects }:
   const stats = [
     {
       title: "Total Balance",
-      value: `$${balance.toLocaleString()}`,
+      value: formatCurrency(balance, user.currency),
       change: "+12.5%",
       trend: "up",
       icon: Wallet,
@@ -99,7 +99,7 @@ export function DashboardContent({ user, profile, expenses, incomes, projects }:
     },
     {
       title: "Total Income",
-      value: `$${totalIncome.toLocaleString()}`,
+      value: formatCurrency(totalIncome, user.currency),
       change: "+8.2%",
       trend: "up",
       icon: TrendingUp,
@@ -107,7 +107,7 @@ export function DashboardContent({ user, profile, expenses, incomes, projects }:
     },
     {
       title: "Total Expenses",
-      value: `$${totalExpenses.toLocaleString()}`,
+      value: formatCurrency(totalExpenses, user.currency),
       change: "-3.1%",
       trend: "down",
       icon: TrendingDown,
@@ -193,112 +193,6 @@ export function DashboardContent({ user, profile, expenses, incomes, projects }:
           ))}
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Area Chart */}
-          <motion.div variants={itemVariants} className="xl:col-span-2">
-            <CyberCard hover={false} delay={4}>
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Income vs Expenses</h3>
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-[oklch(0.80_0.20_190)]" />
-                    <span className="text-muted-foreground">Income</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-[oklch(0.70_0.25_320)]" />
-                    <span className="text-muted-foreground">Expenses</span>
-                  </div>
-                </div>
-              </div>
-              <div className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlyData}>
-                    <defs>
-                      <linearGradient id="incomeGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="oklch(0.80 0.20 190)" stopOpacity={0.5} />
-                        <stop offset="100%" stopColor="oklch(0.80 0.20 190)" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="expenseGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="oklch(0.70 0.25 320)" stopOpacity={0.5} />
-                        <stop offset="100%" stopColor="oklch(0.70 0.25 320)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.25 0.04 260)" />
-                    <XAxis dataKey="name" stroke="oklch(0.60 0.02 260)" fontSize={12} />
-                    <YAxis stroke="oklch(0.60 0.02 260)" fontSize={12} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "oklch(0.14 0.025 260)",
-                        border: "1px solid oklch(0.25 0.04 260)",
-                        borderRadius: "12px",
-                        boxShadow: "0 8px 32px oklch(0 0 0 / 0.3)",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="income"
-                      stroke="oklch(0.80 0.20 190)"
-                      fill="url(#incomeGradient)"
-                      strokeWidth={3}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="expenses"
-                      stroke="oklch(0.70 0.25 320)"
-                      fill="url(#expenseGradient)"
-                      strokeWidth={3}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </CyberCard>
-          </motion.div>
-
-          {/* Pie Chart */}
-          <motion.div variants={itemVariants}>
-            <CyberCard glowColor="pink" hover={false} delay={5}>
-              <h3 className="text-lg font-semibold mb-6">Expense Distribution</h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "oklch(0.14 0.025 260)",
-                        border: "1px solid oklch(0.25 0.04 260)",
-                        borderRadius: "12px",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              {/* Legend */}
-              <div className="grid grid-cols-2 gap-2 mt-4">
-                {categoryData.map((cat) => (
-                  <motion.div key={cat.name} className="flex items-center gap-2" whileHover={{ x: 4 }}>
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
-                    <span className="text-xs text-muted-foreground">{cat.name}</span>
-                    <span className="text-xs font-mono ml-auto">{cat.value}%</span>
-                  </motion.div>
-                ))}
-              </div>
-            </CyberCard>
-          </motion.div>
-        </div>
-
         {/* Recent Activity */}
         <motion.div variants={itemVariants}>
           <CyberCard hover={false} glowColor="green" delay={6}>
@@ -335,7 +229,7 @@ export function DashboardContent({ user, profile, expenses, incomes, projects }:
                     </div>
                   </div>
                   <p className="font-mono font-bold text-[oklch(0.70_0.25_320)]">
-                    -${Number(expense.amount).toLocaleString()}
+                    -{formatCurrency(Number(expense.amount), user.currency)}
                   </p>
                 </motion.div>
               ))}

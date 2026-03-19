@@ -77,7 +77,7 @@ export function CategoriesContent({ categories }: CategoriesContentProps) {
     setIsLoading(true)
 
     try {
-      addCategory(categoryName)
+      await addCategory(categoryName)
       setIsDialogOpen(false)
       setCategoryName("")
     } catch (error) {

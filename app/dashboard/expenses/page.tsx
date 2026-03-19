@@ -29,6 +29,7 @@ export default function ExpensesPage() {
 
   return (
     <ExpensesContent
+      user={user}
       expenses={expenses}
       categories={categories.map((c) => ({
         category_id: c.category_id,
